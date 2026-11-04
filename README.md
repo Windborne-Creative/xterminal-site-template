@@ -89,7 +89,8 @@ Set these on the **client site** host (Vercel project for this repo), not on the
 - `NEXT_PUBLIC_XT_API_BASE_URL` - Sitedio backend base URL for runtime reads
 - `NEXT_PUBLIC_XT_TENANT_SLUG` - tenant slug for workspace-scoped reads/writes
 - `NEXT_PUBLIC_XT_PUBLIC_API_KEY` - tenant public runtime key (if required)
-- `NEXT_PUBLIC_SITEDIO_APP_ORIGIN` - optional pin picker origin for local dev (default `https://app.sitedio.ai`)
+- `NEXT_PUBLIC_SITEDIO_APP_ORIGIN` - optional pin picker and visit counter origin for local dev (default `https://app.sitedio.ai`)
+- `NEXT_PUBLIC_SITEDIO_VISITS` - Sitedio's own visit counter is on by default and uses `NEXT_PUBLIC_XT_TENANT_SLUG`. Set to `off` to leave the script out. It sets no cookie and sends no visitor details; see `components/SitedioVisitCounter.tsx`.
 
 ## Standard Build Flow Per Client
 
