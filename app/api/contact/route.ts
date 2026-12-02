@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { injectAttributionFields } from '@/lib/click-ids'
+import { withSubmittedPath } from '@/lib/form-page'
 
 const BACKEND_CONTACT_ENDPOINT =
   process.env.XT_BACKEND_CONTACT_ENDPOINT ||
@@ -14,9 +15,10 @@ const TENANT_SLUG =
 export async function POST(request: NextRequest) {
   try {
     const raw = await request.json().catch(() => ({}))
+    // The page the form was sent from (path only), for Sitedio's Page actions.
     const payload =
       raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? injectAttributionFields(raw as Record<string, unknown>, request.cookies)
+        ? withSubmittedPath(injectAttributionFields(raw as Record<string, unknown>, request.cookies), request.headers)
         : raw
 
     const upstream = await fetch(BACKEND_CONTACT_ENDPOINT, {
