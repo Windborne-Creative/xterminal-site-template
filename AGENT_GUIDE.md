@@ -34,6 +34,17 @@ Preserve these contracts:
 10. Keep `app/projects/page.tsx` on the sitemap. Team profile links go through `safeHref` in `lib/safe-href.ts` before they render.
 11. Spam guard. Every contact form keeps a hidden, empty `company_website` input (`display: none`, `tabIndex={-1}`, `autoComplete="off"`) and sends its value, plus `form_elapsed_ms`: whole milliseconds from when the form (for a multi-step or modal form, its first step) first appeared to the send press, measured with `performance.now()`, never `Date.now()`. Sitedio answers `{ ok: true }` but saves nothing and emails no one when `company_website` is filled or the post came faster than `XT_CONTACT_MIN_FILL_MS` (default 2000). A custom form or proxy that builds its own JSON must pass both fields through under these names; a proxy that drops them turns the guard off for that site. If you can't measure the time reliably, leave `form_elapsed_ms` out: posts without it are still accepted. Never give a real, visible input the names `website`, `honeypot`, `hp_field` or `company_website`; those are honeypots and filled values are dropped.
 
+## SEO settings from Sitedio
+
+The SEO settings saved in Sitedio reach the site through `getSiteSettings()` in `lib/site-settings.ts` (site-settings API, website key plus the header `x-sitedio-seo: 1`, cached 5 minutes, never throws). Keep that function name and that header: Sitedio relies on both.
+
+- `app/layout.tsx` uses `generateMetadata()` (built in `lib/site-metadata.ts`): title and description, Open Graph, Twitter, favicon, Apple touch icon, Search Console verification, and `noindex, nofollow` only when Indexing is explicitly off. Do not put back a static `export const metadata` in the root layout.
+- GTM: `<GoogleTagManagerNoScript />` stays the first child of `<body>`, `<GoogleTagManagerScript />` loads GTM, and `<ConsentModeDefaults />` in `<head>` sets Consent Mode v2 defaults (denied in the EU, EEA, UK and Switzerland, granted elsewhere). All three render nothing without a valid `GTM-` ID.
+- `app/robots.ts` disallows all and `app/sitemap.ts` returns nothing when Indexing is off.
+- Empty settings and failed reads keep the template's own output exactly. Handle new settings the same way.
+- Do not add a GTM container in Sitedio if the site already hardcodes a Google Analytics or GTM tag (double counting). Remove one of them.
+- Turn Indexing on in Sitedio (Settings > SEO) when the site goes live. It starts off.
+
 ## Contact QA (verify by row)
 
 An HTTP 200 from `/api/contact` is not enough. Open the tenant Inbox in Sitedio, or read the `contact_submissions` row in Postgres, and confirm the lead exists for the correct tenant with the expected message and attribution fields.
@@ -65,3 +76,4 @@ An HTTP 200 from `/api/contact` is not enough. Open the tenant Inbox in Sitedio,
    - `npm run dev`
    - submit contact, then confirm the `contact_submissions` row in the tenant Inbox or Postgres
    - runtime API reads resolve for the target tenant
+   - at launch, Indexing is on in Sitedio and `/robots.txt` says `Allow: /`

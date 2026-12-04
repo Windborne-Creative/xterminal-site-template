@@ -39,6 +39,27 @@ Canonical API origin for env examples is `https://app.xterminal.dev` (see Sitedi
 
 Do not treat HTTP 200 as proof the lead landed. Confirm the `contact_submissions` row in the tenant Inbox or Postgres (name, email, tenant, attribution fields).
 
+## SEO settings from Sitedio
+
+The SEO settings saved in Sitedio (Settings > SEO) apply to this site on their own. `lib/site-settings.ts` exports `getSiteSettings()`, which reads `GET /api/public/v1/tenants/{slug}/site-settings` with the website key and the header `x-sitedio-seo: 1` (Sitedio uses it to show "Applied on your site"). The answer is cached for 5 minutes (`revalidate: 300`) and deduped per request with React `cache()`, so a saved change reaches the site within about 5 minutes.
+
+| Sitedio setting | Where it lands |
+| --- | --- |
+| Site name, tagline | Page title template (page name, then the site name) and description, in `generateMetadata()` in `app/layout.tsx` (built by `lib/site-metadata.ts`) |
+| Share title, description, image | Open Graph and Twitter tags |
+| Twitter handle | `twitter:site` and `twitter:creator` |
+| Favicon, Apple touch icon | `<link rel="icon">` and `<link rel="apple-touch-icon">` |
+| Google Search Console verification | `<meta name="google-site-verification">` |
+| Google Tag Manager container ID | GTM loader plus the `<noscript>` iframe as the first child of `<body>`, with Consent Mode v2 defaults in `<head>` (`components/SitedioGoogleTagManager.tsx`) |
+| Indexing | Off: `noindex, nofollow` on every page, `robots.txt` disallows all, and the sitemap is empty. On (or not set): the template's normal output |
+
+When a setting is empty, not valid, or the read fails (no env, Sitedio down, no answer within 3 seconds, `data: null`), the site renders exactly what it rendered before: the template's title, description, canonical, `robots.txt` and sitemap. A new workspace's placeholder name "Client Name" is ignored. The `/go` campaign pages stay noindex and out of the sitemap either way.
+
+- **Turn Indexing on in Sitedio when the site goes live.** Sitedio starts with Indexing off, so a site that is live with Indexing off asks search engines to stay away.
+- **Do not set a GTM container if the site already hardcodes a Google Analytics or GTM tag.** Both would run and every visit would be counted twice. Remove the hardcoded tag first, or leave the GTM field empty.
+- **Consent Mode v2:** with a GTM container set, `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` start denied for visitors in the EU, EEA, UK and Switzerland and granted everywhere else (`lib/google-tag-manager.ts`). A consent banner (CMP) in GTM updates them when a visitor chooses. If your CMP sets its own defaults, remove `<ConsentModeDefaults />` from `app/layout.tsx`.
+- To change the fallback title and description, edit `TEMPLATE_SITE_TITLE` and `TEMPLATE_SITE_DESCRIPTION` in `lib/site-metadata.ts`. Pages that set their own `title` or `openGraph` keep them.
+
 ## What This Template Includes
 
 - Next.js + TypeScript + Tailwind foundation
@@ -47,7 +68,8 @@ Do not treat HTTP 200 as proof the lead landed. Confirm the `contact_submissions
 - Same-origin contact proxy (`app/api/contact/route.ts`)
 - Attribution cookies + proxy injection (`lib/click-ids.ts`, `middleware.ts`)
 - `/go` noindex campaign landing stub (omitted from the sitemap)
-- `app/sitemap.ts` and `app/robots.ts`
+- `app/sitemap.ts` and `app/robots.ts`, both following the Indexing setting in Sitedio
+- SEO settings from Sitedio: title, Open Graph, Twitter, icons, Search Console, GTM (`lib/site-settings.ts`)
 - Neutral env contract for tenant-scoped runtime wiring
 - Project case studies (`app/projects/page.tsx`) and safe profile links (`lib/safe-href.ts`)
 
@@ -108,6 +130,7 @@ Set these on the **client site** host (Vercel project for this repo), not on the
    - `/go` stays noindex and absent from `/sitemap.xml`
    - `/projects` stays on the sitemap
    - admin preview points to the custom domain
+   - Indexing is on in Sitedio (Settings > SEO), and `/robots.txt` says `Allow: /`
 
 ## Workspace Entities (Custom Content Types)
 
