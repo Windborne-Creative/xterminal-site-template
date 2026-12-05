@@ -51,11 +51,13 @@ The SEO settings saved in Sitedio (Settings > SEO) apply to this site on their o
 | Favicon, Apple touch icon | `<link rel="icon">` and `<link rel="apple-touch-icon">` |
 | Google Search Console verification | `<meta name="google-site-verification">` |
 | Google Tag Manager container ID | GTM loader plus the `<noscript>` iframe as the first child of `<body>`, with Consent Mode v2 defaults in `<head>` (`components/SitedioGoogleTagManager.tsx`) |
-| Indexing | Off: `noindex, nofollow` on every page, `robots.txt` disallows all, and the sitemap is empty. On (or not set): the template's normal output |
+| Indexing | In a production build: off gives `noindex, nofollow` on every page, `robots.txt` disallows all, and the sitemap is empty; on (or not set) gives the template's normal output. Preview and development builds are always closed to search engines (`lib/deployment.ts`) |
 
 When a setting is empty, not valid, or the read fails (no env, Sitedio down, no answer within 3 seconds, `data: null`), the site renders exactly what it rendered before: the template's title, description, canonical, `robots.txt` and sitemap. A new workspace's placeholder name "Client Name" is ignored. The `/go` campaign pages stay noindex and out of the sitemap either way.
 
-- **Turn Indexing on in Sitedio when the site goes live.** Sitedio starts with Indexing off, so a site that is live with Indexing off asks search engines to stay away.
+- **Indexing is on by default.** A live (production) site can show up in Google unless Indexing is turned off in Sitedio. Empty settings or a failed read keep it indexable.
+- **Preview and development builds are always closed to search engines**, whatever the setting: `noindex, nofollow`, `robots.txt` disallows all, and an empty sitemap. A build counts as a preview when `VERCEL_ENV` is set to anything but `production`, or as development under `next dev`.
+- From a Vercel production deployment the settings request also sends `x-sitedio-seo-info: live`, so Sitedio can tell the live site apart from previews. A site whose own code already loads a Google tag (gtag.js, GA4, UA or GTM) adds the token `hardcoded-google-tag` to that header (comma separated).
 - **Do not set a GTM container if the site already hardcodes a Google Analytics or GTM tag.** Both would run and every visit would be counted twice. Remove the hardcoded tag first, or leave the GTM field empty.
 - **Consent Mode v2:** with a GTM container set, `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` start denied for visitors in the EU, EEA, UK and Switzerland and granted everywhere else (`lib/google-tag-manager.ts`). A consent banner (CMP) in GTM updates them when a visitor chooses. If your CMP sets its own defaults, remove `<ConsentModeDefaults />` from `app/layout.tsx`.
 - To change the fallback title and description, edit `TEMPLATE_SITE_TITLE` and `TEMPLATE_SITE_DESCRIPTION` in `lib/site-metadata.ts`. Pages that set their own `title` or `openGraph` keep them.
@@ -130,7 +132,7 @@ Set these on the **client site** host (Vercel project for this repo), not on the
    - `/go` stays noindex and absent from `/sitemap.xml`
    - `/projects` stays on the sitemap
    - admin preview points to the custom domain
-   - Indexing is on in Sitedio (Settings > SEO), and `/robots.txt` says `Allow: /`
+   - on the production domain `/robots.txt` says `Allow: /` (Indexing is on by default in Sitedio, Settings > SEO), and on a preview it says `Disallow: /`
 
 ## Workspace Entities (Custom Content Types)
 

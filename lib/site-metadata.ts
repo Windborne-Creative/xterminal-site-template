@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { siteIsIndexable } from './deployment'
 import { SITE_URL } from './site'
 import { getSiteSettings, type SiteSettings } from './site-settings'
 
@@ -65,8 +66,9 @@ export function buildSiteMetadata(settings: SiteSettings): Metadata {
     metadata.verification = { google: settings.googleVerification }
   }
 
-  // Only an explicit "off" in Sitedio hides the site. A missing value keeps today's output.
-  if (settings.allowIndexing === false) {
+  // Preview and development builds are never indexed. In production only an
+  // explicit "off" in Sitedio hides the site; a missing value keeps today's output.
+  if (!siteIsIndexable(settings)) {
     metadata.robots = { index: false, follow: false }
   }
 

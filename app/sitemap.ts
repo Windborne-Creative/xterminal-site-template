@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 // Relative imports so the template's tests can load this file.
 import { SITE_URL } from '../lib/site'
+import { siteIsIndexable } from '../lib/deployment'
 import { getSiteSettings } from '../lib/site-settings'
 
 // Campaign landings under /go stay out of the sitemap. They are noindex.
@@ -19,8 +20,8 @@ const PUBLIC_PATHS = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const settings = await getSiteSettings()
 
-  // Indexing turned off in Sitedio: list nothing.
-  if (settings.allowIndexing === false) return []
+  // A preview or development build, or Indexing turned off in Sitedio: list nothing.
+  if (!siteIsIndexable(settings)) return []
 
   return PUBLIC_PATHS.map((path) => ({
     url: path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`,

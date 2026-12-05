@@ -1,3 +1,5 @@
+import { isLiveDeployment } from './deployment'
+
 // Env is read on each call (Next inlines NEXT_PUBLIC_ values at build either way),
 // so tests can set it per case.
 function apiBaseUrl(): string | undefined {
@@ -40,12 +42,29 @@ async function fetchRuntime(path: string, options: RuntimeFetchOptions = {}) {
 /** Header that tells Sitedio this site applies its SEO settings ("Applied on your site"). */
 export const SITEDIO_SEO_HEADER = 'x-sitedio-seo'
 
+/**
+ * Optional header with facts about this site, as a comma separated list.
+ * Allowed tokens: `live` (a Vercel production deployment) and
+ * `hardcoded-google-tag` (the site's own code loads a Google tag). The
+ * template loads no Google tag of its own, so it only ever sends `live`.
+ */
+export const SITEDIO_SEO_INFO_HEADER = 'x-sitedio-seo-info'
+
+/** The info tokens this build sends, or an empty list. */
+export function siteSeoInfoTokens(): string[] {
+  return isLiveDeployment() ? ['live'] : []
+}
+
 /** Seconds a site keeps its SEO settings before reading them again. */
 export const SITE_SETTINGS_REVALIDATE_SECONDS = 300
 
 export async function getRuntimeSiteSettings(options: { signal?: AbortSignal } = {}) {
+  const info = siteSeoInfoTokens()
   return fetchRuntime('/site-settings', {
-    headers: { [SITEDIO_SEO_HEADER]: '1' },
+    headers: {
+      [SITEDIO_SEO_HEADER]: '1',
+      ...(info.length > 0 ? { [SITEDIO_SEO_INFO_HEADER]: info.join(',') } : {}),
+    },
     revalidate: SITE_SETTINGS_REVALIDATE_SECONDS,
     signal: options.signal,
   })

@@ -40,10 +40,11 @@ The SEO settings saved in Sitedio reach the site through `getSiteSettings()` in 
 
 - `app/layout.tsx` uses `generateMetadata()` (built in `lib/site-metadata.ts`): title and description, Open Graph, Twitter, favicon, Apple touch icon, Search Console verification, and `noindex, nofollow` only when Indexing is explicitly off. Do not put back a static `export const metadata` in the root layout.
 - GTM: `<GoogleTagManagerNoScript />` stays the first child of `<body>`, `<GoogleTagManagerScript />` loads GTM, and `<ConsentModeDefaults />` in `<head>` sets Consent Mode v2 defaults (denied in the EU, EEA, UK and Switzerland, granted elsewhere). All three render nothing without a valid `GTM-` ID.
-- `app/robots.ts` disallows all and `app/sitemap.ts` returns nothing when Indexing is off.
+- `app/robots.ts` disallows all and `app/sitemap.ts` returns nothing when Indexing is off, and on every preview or development build (`siteIsIndexable` in `lib/deployment.ts`; the robots meta follows the same rule).
+- From a Vercel production deployment the settings request also sends `x-sitedio-seo-info: live`. If the site's own code loads a Google tag (gtag.js, GA4, UA or GTM), add `hardcoded-google-tag` to that header (comma separated) in `siteSeoInfoTokens()` in `lib/runtime-api.ts`.
 - Empty settings and failed reads keep the template's own output exactly. Handle new settings the same way.
 - Do not add a GTM container in Sitedio if the site already hardcodes a Google Analytics or GTM tag (double counting). Remove one of them.
-- Turn Indexing on in Sitedio (Settings > SEO) when the site goes live. It starts off.
+- Indexing in Sitedio (Settings > SEO) is on by default, so the live site is indexable unless someone turns it off. Previews never are.
 
 ## Contact QA (verify by row)
 
@@ -76,4 +77,4 @@ An HTTP 200 from `/api/contact` is not enough. Open the tenant Inbox in Sitedio,
    - `npm run dev`
    - submit contact, then confirm the `contact_submissions` row in the tenant Inbox or Postgres
    - runtime API reads resolve for the target tenant
-   - at launch, Indexing is on in Sitedio and `/robots.txt` says `Allow: /`
+   - at launch, the production domain's `/robots.txt` says `Allow: /` (Indexing is on by default in Sitedio)
