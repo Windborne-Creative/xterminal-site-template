@@ -41,7 +41,7 @@ Do not treat HTTP 200 as proof the lead landed. Confirm the `contact_submissions
 
 ## SEO settings from Sitedio
 
-The SEO settings saved in Sitedio (Settings > SEO) apply to this site on their own. `lib/site-settings.ts` exports `getSiteSettings()`, which reads `GET /api/public/v1/tenants/{slug}/site-settings` with the website key and the header `x-sitedio-seo: 1` (Sitedio uses it to show "Applied on your site"). The answer is cached for 5 minutes (`revalidate: 300`) and deduped per request with React `cache()`, so a saved change reaches the site within about 5 minutes.
+The SEO settings saved in Sitedio (Settings > SEO) apply to this site on their own. `lib/site-settings.ts` exports `getSiteSettings()`, which reads `GET /api/public/v1/tenants/{slug}/site-settings` with the website key and the header `x-sitedio-seo: 1` (Sitedio uses it to show "SEO settings read recently"). The answer is cached for 5 minutes (`revalidate: 300`) and deduped per request with React `cache()`, so a saved change reaches the site within about 5 minutes.
 
 | Sitedio setting | Where it lands |
 | --- | --- |
@@ -58,7 +58,8 @@ When a setting is empty, not valid, or the read fails (no env, Sitedio down, no 
 - **Indexing is on by default.** A live (production) site can show up in Google unless Indexing is turned off in Sitedio. Empty settings or a failed read keep it indexable.
 - **Preview and development builds are always closed to search engines**, whatever the setting: `noindex, nofollow`, `robots.txt` disallows all, and an empty sitemap. A build counts as a preview when `VERCEL_ENV` is set to anything but `production`, or as development under `next dev`.
 - From a Vercel production deployment the settings request also sends `x-sitedio-seo-info: live`, so Sitedio can tell the live site apart from previews. A site whose own code already loads a Google tag (gtag.js, GA4, UA or GTM) adds the token `hardcoded-google-tag` to that header (comma separated).
-- **Do not set a GTM container if the site already hardcodes a Google Analytics or GTM tag.** Both would run and every visit would be counted twice. Remove the hardcoded tag first, or leave the GTM field empty.
+- **Tag Manager** uses one valid container ID. The saved Sitedio ID takes priority over `NEXT_PUBLIC_GTM_ID`. If neither is valid, the layout omits the loader and iframe. When switching, remove the hardcoded GTM loader and noscript iframe in the same deployment. Keep the template loader after consent defaults and its iframe first in the body. If another Google tag remains, set `SITE_HAS_OWN_GOOGLE_TAG` in `lib/runtime-api.ts` to true to enable the dashboard warning.
+- **Updates:** Keep time-based revalidation enabled for the layout. After the five minute cache window a request can still serve the previous page while the site regenerates it. The next fresh page includes the new ID without a deploy. Static exports need a server render or regeneration to pick up changes.
 - **Consent Mode v2:** with a GTM container set, `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` start denied for visitors in the EU, EEA, UK and Switzerland and granted everywhere else (`lib/google-tag-manager.ts`). A consent banner (CMP) in GTM updates them when a visitor chooses. If your CMP sets its own defaults, remove `<ConsentModeDefaults />` from `app/layout.tsx`.
 - To change the fallback title and description, edit `TEMPLATE_SITE_TITLE` and `TEMPLATE_SITE_DESCRIPTION` in `lib/site-metadata.ts`. Pages that set their own `title` or `openGraph` keep them.
 

@@ -39,20 +39,24 @@ async function fetchRuntime(path: string, options: RuntimeFetchOptions = {}) {
   return res.json()
 }
 
-/** Header that tells Sitedio this site applies its SEO settings ("Applied on your site"). */
+/** Header that tells Sitedio this site applies its SEO settings ("SEO settings read recently"). */
 export const SITEDIO_SEO_HEADER = 'x-sitedio-seo'
 
 /**
  * Optional header with facts about this site, as a comma separated list.
  * Allowed tokens: `live` (a Vercel production deployment) and
- * `hardcoded-google-tag` (the site's own code loads a Google tag). The
- * template loads no Google tag of its own, so it only ever sends `live`.
+ * `hardcoded-google-tag` (the site's own code loads a Google tag).
  */
 export const SITEDIO_SEO_INFO_HEADER = 'x-sitedio-seo-info'
 
+/** Report a separate Google tag for the double count warning. Keep only one GTM loader. */
+export const SITE_HAS_OWN_GOOGLE_TAG = false
+
 /** The info tokens this build sends, or an empty list. */
 export function siteSeoInfoTokens(): string[] {
-  return isLiveDeployment() ? ['live'] : []
+  const tokens = isLiveDeployment() ? ['live'] : []
+  if (SITE_HAS_OWN_GOOGLE_TAG) tokens.push('hardcoded-google-tag')
+  return tokens
 }
 
 /** Seconds a site keeps its SEO settings before reading them again. */

@@ -3,7 +3,7 @@ import { Inter } from 'next/font/google'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
 import { getSiteMetadata } from '@/lib/site-metadata'
-import { getSiteSettings } from '@/lib/site-settings'
+import { getSiteSettings, gtmIdToRender } from '@/lib/site-settings'
 import SitedioPinLoader from '@/components/SitedioPinLoader'
 import SitedioVisitCounter from '@/components/SitedioVisitCounter'
 import {
@@ -32,13 +32,14 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { gtmContainerId } = await getSiteSettings()
+  const gtmContainerId = gtmIdToRender(await getSiteSettings())
 
   return (
     <html lang="en" className={`${geistMono.variable} ${inter.variable}`}>
       {gtmContainerId ? (
         <head>
           <ConsentModeDefaults gtmId={gtmContainerId} />
+          <GoogleTagManagerScript gtmId={gtmContainerId} />
         </head>
       ) : null}
       <body className="font-mono">
@@ -52,7 +53,6 @@ export default async function RootLayout({
             <SiteFooter />
           </div>
         </div>
-        <GoogleTagManagerScript gtmId={gtmContainerId} />
       </body>
     </html>
   )

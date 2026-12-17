@@ -1,5 +1,8 @@
 import * as React from 'react'
 import { getRuntimeSiteSettings } from './runtime-api'
+import { normalizeGtmContainerId } from './google-tag-manager'
+
+export { GTM_CONTAINER_PATTERN, normalizeGtmContainerId } from './google-tag-manager'
 
 /**
  * SEO settings saved in Sitedio (Settings > SEO), read from
@@ -46,9 +49,6 @@ export const EMPTY_SITE_SETTINGS: Readonly<SiteSettings> = Object.freeze({
   appleTouchIconUrl: null,
 })
 
-/** Same rule Sitedio uses when the container ID is saved. */
-export const GTM_CONTAINER_PATTERN = /^GTM-[A-Z0-9]{5,12}$/
-
 /** How long the layout waits for the settings before rendering the template defaults. */
 export const SITE_SETTINGS_TIMEOUT_MS = 3000
 
@@ -76,11 +76,8 @@ function httpUrl(value: unknown): string | null {
   }
 }
 
-export function normalizeGtmContainerId(value: unknown): string | null {
-  const raw = text(value, 32)
-  if (!raw) return null
-  const upper = raw.toUpperCase()
-  return GTM_CONTAINER_PATTERN.test(upper) ? upper : null
+export function gtmIdToRender(settings: SiteSettings): string | null {
+  return normalizeGtmContainerId(settings.gtmContainerId) ?? normalizeGtmContainerId(process.env.NEXT_PUBLIC_GTM_ID)
 }
 
 export function normalizeGoogleVerification(value: unknown): string | null {
